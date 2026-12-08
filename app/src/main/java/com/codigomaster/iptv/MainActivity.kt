@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SPORTS_CHANNEL_RE = Regex(
-    "deport|sport|futbol|fútbol|soccer|football|espn|fox sports|tudn|bein|da zn|dazn|nba|nfl|mlb|nhl|ufc|boxeo|boxing|formula 1|f1|motogp|tenis|tennis|golf|cricket|rugby|wrestling|lucha libre|voleibol|volleyball|basket",
+    "deport|sport|futbol|fútbol|soccer|football|espn|fox sports|tudn|bein|dazn|nba|nfl|mlb|nhl|ufc|boxeo|boxing|formula 1|f1|motogp|tenis|tennis|golf|cricket|rugby|wrestling|lucha libre|voleibol|volleyball|basket|tnt sports|claro sports|d sports|dsports|win sports|gol ?tv|tyc|sky sports|liga mx|la liga|premier league|champions|uefa|conmebol|mundial|world cup|fifa|beisbol|baseball|motorsport|ppv",
     RegexOption.IGNORE_CASE
 )
 
