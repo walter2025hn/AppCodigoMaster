@@ -512,7 +512,8 @@ private fun CodigoMasterHome(
         value = if (q.isBlank()) Filtered(displayCatalog.live, displayCatalog.movies, displayCatalog.series)
         else withContext(Dispatchers.Default) {
             Filtered(
-                displayCatalog.live.filter { it.name.contains(q, true) || it.group.contains(q, true) }
+                displayCatalog.live.filterNot(::isSportsChannel)
+                    .filter { it.name.contains(q, true) || it.group.contains(q, true) }
                     .sortedByDescending { searchRelevance(it.name, it.group, q) },
                 displayCatalog.movies.filter { it.name.contains(q, true) || it.group.contains(q, true) }
                     .sortedByDescending { searchRelevance(it.name, it.group, q) },
@@ -524,10 +525,16 @@ private fun CodigoMasterHome(
     val fLive = filtered.live
     val fMovies = filtered.movies
     val fSeries = filtered.series
-    // La sección Deportes se construye solo con canales en vivo identificados como deportivos.
+    // Deportes es una sección exclusiva: solo canales LIVE identificados como deportivos.
     val sportsChannels by produceState(emptyList<Entry>(), displayCatalog) {
         value = withContext(Dispatchers.Default) {
-            displayCatalog.live.filter { SPORTS_CHANNEL_RE.contains("${it.name} ${it.group} ${it.attributes}") }
+            displayCatalog.live.filter(::isSportsChannel)
+        }
+    }
+    // Evita que canales deportivos reaparezcan en las filas generales de Inicio.
+    val homeCatalog by produceState(displayCatalog, displayCatalog) {
+        value = withContext(Dispatchers.Default) {
+            displayCatalog.copy(live = displayCatalog.live.filterNot(::isSportsChannel))
         }
     }
     // Solo indexa los elementos del historial, no las 256 mil entradas del catálogo.
@@ -609,7 +616,7 @@ private fun CodigoMasterHome(
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
                         ClassicHome(
-                    state = classicState, store = store, catalog = displayCatalog,
+                    state = classicState, store = store, catalog = homeCatalog,
                     fLive = fLive, fMovies = fMovies, fSeries = fSeries,
                     q = q, search = search, onSearch = { search = it.uppercase() },
                     continueWatching = continueWatching, favorites = favorites,
@@ -650,7 +657,7 @@ private fun CodigoMasterHome(
                                 q.isNotBlank() && (section == Section.HOME || section == Section.FAVS) ->
                                     SearchResults(fLive, fMovies, fSeries, wide, { play = it }, { selectedSeries = it })
                                 else -> when (section) {
-                                    Section.HOME -> HomeScreen(displayCatalog, continueWatching, store, favorites, wide, { section = it }, { play = it }, { selectedSeries = it }, ::toggleFavorite)
+                                    Section.HOME -> HomeScreen(homeCatalog, continueWatching, store, favorites, wide, { section = it }, { play = it }, { selectedSeries = it }, ::toggleFavorite)
                                     Section.LIVE -> LiveScreen(fLive, favorites, wide, { play = it }, ::toggleFavorite)
                                     Section.SPORTS -> LiveScreen(sportsChannels, favorites, wide, { play = it }, ::toggleFavorite)
                                     Section.MOVIES -> MoviesScreen(fMovies, favorites, wide, { play = it })
