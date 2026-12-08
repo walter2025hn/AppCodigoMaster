@@ -397,14 +397,15 @@ private fun looksLikeChannelName(name: String): Boolean = CHANNEL_NAMES.any { n 
     name.startsWith(n) && (name.length == n.length || !name[n.length].isLetterOrDigit())
 }
 
+/** Detecta canales deportivos por nombre, grupo o metadatos; se aplica solo a elementos LIVE. */
+private val SPORTS_CHANNEL_PATTERN = Regex(
+    """(?i)(^|[^a-z0-9])(deportes?|sports?|futbol|football|soccer|espn|fox sports|tudn|bein(?: sports)?|dazn|nba|nfl|mlb|nhl|ufc|boxeo|boxing|formula 1|f1|motogp|tenis|tennis|golf|cricket|rugby|wrestling|lucha libre|voleibol|volleyball|basket(?:ball)?|tnt sports|claro sports|d sports|dsports|win sports|gol ?tv|tyc sports|sky sports|liga mx|la liga|premier league|champions league|uefa|conmebol|mundial|world cup|fifa|beisbol|baseball|motorsport)([^a-z0-9]|$)"""
+)
+fun isSportsChannel(entry: Entry): Boolean =
+    classify(entry) == Kind.LIVE &&
+        SPORTS_CHANNEL_PATTERN.containsMatchIn(normalize("${entry.name} ${entry.group} ${entry.attributes}"))
+
 fun classify(e: Entry): Kind {
-    // La lista del usuario ya viene ordenada por secciones («---- CANALES ----», «---- SERIES ----»,
-    // «---- PELICULAS ----»): es la señal más fiable, por encima de cualquier heurística.
-    when (e.section) {
-        "LIVE" -> return Kind.LIVE
-        "SERIES" -> return Kind.SERIES
-        "MOVIE" -> return Kind.MOVIE
-    }
     val name = normalize(e.name)
     val group = normalize(e.group)
     val attrs = normalize(e.attributes)
@@ -429,6 +430,14 @@ fun classify(e: Entry): Kind {
     val isVodFile = VOD_EXTENSIONS.any { path.endsWith(it) }
     val streamLooksLive = !isVodFile && (LIVE_EXTENSIONS.any { path.endsWith(it) } || BARE_ID_PATH.containsMatchIn(path) ||
         LIVE_PATHS.any { path.contains(it) })
+
+    // Los formatos y rutas reales de transmisión tienen prioridad sobre rótulos erróneos
+    // de una lista. Así un canal no acaba convertido en episodio o película.
+    when (e.section) {
+        "LIVE" -> return Kind.LIVE
+        "SERIES" -> if (!streamLooksLive && !isVodFile) return Kind.SERIES
+        "MOVIE" -> return Kind.MOVIE
+    }
 
     // 5) Grupo explícito de canales: gana a «pelicula/cine» (p. ej. «Canales de Cine», «Cinemax», «TV · Películas»).
     val liveGroup = groupTokens.any { it in LIVE_GROUP_TOKENS } || group.contains("en vivo") || group.contains("24/7")
