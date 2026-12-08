@@ -61,6 +61,7 @@ enum class Section(val label: String, val icon: androidx.compose.ui.graphics.vec
     SERIES("Series", Icons.Filled.Tv),
     ANIME("Anime", Icons.Filled.Animation),
     KIDS("Kids", Icons.Filled.ChildCare),
+    SPORTS("Deportes", Icons.Filled.SportsSoccer),
     FAVS("Mi lista", Icons.Filled.Favorite)
 }
 
