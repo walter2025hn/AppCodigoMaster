@@ -146,20 +146,18 @@ internal fun Showcase(
         return
     }
     val s = LocalUiScale.current
-    val hero = remember(top) { top.take(8) }
-    val tiles = remember(top) { top.drop(8).take(4) }
-    val pages = remember(hero) { hero.chunked(2) }
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = (4 * s).dp, end = (4 * s).dp, top = (2 * s).dp, bottom = (16 * s).dp),
         verticalArrangement = Arrangement.spacedBy((3 * s).dp)
     ) {
-        if (pages.isNotEmpty()) item(key = "hero") { HeroPairs(pages, onOpen) }
-        if (tiles.isNotEmpty()) item(key = "tiles") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                tiles.forEach { t -> WideTile(t, Modifier.weight(1f).aspectRatio(1.72f), 17f) { onOpen(t) } }
-                repeat(4 - tiles.size) { Spacer(Modifier.weight(1f)) }
+        // Cada pestaña/categoría muestra su propio carrusel horizontal de destacados.
+        if (top.isNotEmpty()) item(key = "featured") {
+            RailBlock("Destacados") {
+                items(top, key = { "featured-" + it.key }) { item ->
+                    PosterTile(item, Modifier.width((126 * s).dp)) { onOpen(item) }
+                }
             }
         }
         if (continueRow.isNotEmpty()) item(key = "continue") {
