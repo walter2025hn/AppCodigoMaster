@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -146,6 +148,7 @@ internal fun FilterScreen(
     }
 
     val type = state.fType
+    var filterQuery by remember { mutableStateOf("") }
     val firstFilterFocus = remember { FocusRequester() }
     data class FilterBase(val items: List<FItem>, val genres: List<String>, val years: List<String>, val countries: List<String>, val audios: List<String>)
     val filterBase by produceState<FilterBase?>(null, items, type) {
@@ -173,13 +176,19 @@ internal fun FilterScreen(
     val years = filterBase?.years.orEmpty()
     val countries = filterBase?.countries.orEmpty()
     val audios = filterBase?.audios.orEmpty()
-    val shown by produceState<List<FItem>>(emptyList(), filterBase, state.fGenre, state.fYear, state.fCountry, state.fAudio) {
+    val shown by produceState<List<FItem>>(emptyList(), filterBase, state.fGenre, state.fYear, state.fCountry, state.fAudio, filterQuery) {
         val data = filterBase ?: return@produceState
         val g = state.fGenre; val y = state.fYear; val c = state.fCountry; val a = state.fAudio
+        val query = filterQuery.trim().lowercase(Locale.ROOT)
         value = withContext(Dispatchers.Default) {
-            data.items.filter {
-                (g == null || g in it.genres) && (y == null || it.year?.toString() == y) &&
-                    (c == null || c in it.countries) && (a == null || a in it.audios)
+            data.items.filter { item ->
+                (g == null || g in item.genres) && (y == null || item.year?.toString() == y) &&
+                    (c == null || c in item.countries) && (a == null || a in item.audios) &&
+                    (query.isBlank() || item.title.lowercase(Locale.ROOT).contains(query) ||
+                        item.genres.any { it.lowercase(Locale.ROOT).contains(query) } ||
+                        item.countries.any { it.lowercase(Locale.ROOT).contains(query) } ||
+                        item.audios.any { it.lowercase(Locale.ROOT).contains(query) } ||
+                        item.year?.toString()?.contains(query) == true)
             }
         }
     }
@@ -201,6 +210,25 @@ internal fun FilterScreen(
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.fillMaxWidth().padding(top = (10 * s).dp)) {
+                        OutlinedTextField(
+                            value = filterQuery,
+                            onValueChange = { filterQuery = it },
+                            modifier = Modifier.fillMaxWidth().padding(end = (42 * s).dp),
+                            singleLine = true,
+                            placeholder = { Text("Buscar por título, género, país o año…", color = Color(0xFF999999), fontSize = (13 * s).sp) },
+                            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = Color(0xFFBDBDBD)) },
+                            trailingIcon = if (filterQuery.isNotBlank()) ({
+                                Icon(Icons.Filled.Close, contentDescription = "Limpiar búsqueda",
+                                    modifier = Modifier.tvClickable(CircleShape) { filterQuery = "" },
+                                    tint = Color(0xFFBDBDBD))
+                            }) else null,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                focusedBorderColor = Red, unfocusedBorderColor = Color(0xFF444444),
+                                cursorColor = Red
+                            )
+                        )
+                        Spacer(Modifier.height((7 * s).dp))
                         FilterRow("Tipo", TYPES, TYPES[type], pill = true, firstChipFocusRequester = firstFilterFocus) { v ->
                             val idx = TYPES.indexOf(v).coerceAtLeast(0)
                             if (idx != state.fType) {
