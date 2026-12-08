@@ -51,6 +51,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val SPORTS_CHANNEL_RE = Regex(
+    "deport|sport|futbol|fútbol|soccer|football|espn|fox sports|tudn|bein|da zn|dazn|nba|nfl|mlb|nhl|ufc|boxeo|boxing|formula 1|f1|motogp|tenis|tennis|golf|cricket|rugby|wrestling|lucha libre|voleibol|volleyball|basket",
+    RegexOption.IGNORE_CASE
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -519,6 +524,12 @@ private fun CodigoMasterHome(
     val fLive = filtered.live
     val fMovies = filtered.movies
     val fSeries = filtered.series
+    // La sección Deportes se construye solo con canales en vivo identificados como deportivos.
+    val sportsChannels by produceState(emptyList<Entry>(), displayCatalog) {
+        value = withContext(Dispatchers.Default) {
+            displayCatalog.live.filter { SPORTS_CHANNEL_RE.contains("${it.name} ${it.group} ${it.attributes}") }
+        }
+    }
     // Solo indexa los elementos del historial, no las 256 mil entradas del catálogo.
     val continueWatching by produceState(emptyList<Entry>(), recents, entries, parentalEnabled) {
         value = withContext(Dispatchers.Default) {
@@ -641,6 +652,7 @@ private fun CodigoMasterHome(
                                 else -> when (section) {
                                     Section.HOME -> HomeScreen(displayCatalog, continueWatching, store, favorites, wide, { section = it }, { play = it }, { selectedSeries = it }, ::toggleFavorite)
                                     Section.LIVE -> LiveScreen(fLive, favorites, wide, { play = it }, ::toggleFavorite)
+                                    Section.SPORTS -> LiveScreen(sportsChannels, favorites, wide, { play = it }, ::toggleFavorite)
                                     Section.MOVIES -> MoviesScreen(fMovies, favorites, wide, { play = it })
                                     Section.SERIES -> SeriesScreen(fSeries, favorites, wide) { selectedSeries = it }
                                     Section.ANIME -> MixedContentScreen(
